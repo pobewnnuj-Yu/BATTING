@@ -55,6 +55,11 @@
   .note{font-size:12.5px;color:var(--sub);margin-top:12px}
   .empty{color:var(--sub);font-size:14px;padding:6px 0}
   textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px;font-family:ui-monospace,monospace;margin-top:10px}
+  #teamShow,#teamCustom{width:100%;height:46px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
+  #teamShow{border-color:var(--main);font-weight:700;text-align:center;background:#eef4ff}
+  #teamShow::placeholder{text-align:center;color:var(--sub);font-weight:500}
+  #team,#teamCustom{margin-top:8px}
+  .team-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
   @media(max-width:520px){.row2{grid-template-columns:1fr}}
 </style>
 </head>
@@ -67,12 +72,13 @@
     <div class="row2">
       <div><label class="f" for="date">日期</label><input type="date" id="date"></div>
       <div><label class="f" for="teamShow">代表球隊</label>
-        <input type="text" id="teamShow" readonly value="儷景園藝" style="width:100%;height:46px;padding:0 10px;border:1px solid var(--main);border-radius:10px;font-size:16px;font-weight:700;text-align:center;background:#eef4ff;color:var(--ink);font-family:inherit">
-        <select id="team" aria-label="從清單選擇球隊" style="margin-top:8px">
-          <option>儷景園藝</option><option>麥森創新</option><option>破風</option><option>Turbo</option><option>廖崧廷</option>
-          <option>力成</option><option>高科電子</option>
-        </select>
-        <input type="text" id="teamCustom" placeholder="或直接輸入隊名（支援等）" style="margin-top:8px;width:100%;height:46px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink);font-family:inherit">
+        <input type="text" id="teamShow" readonly placeholder="請選擇或輸入隊名" value="">
+        <select id="team" aria-label="從清單選擇球隊"></select>
+        <input type="text" id="teamCustom" placeholder="直接輸入隊名">
+        <div class="team-actions">
+          <button class="btn" type="button" id="teamAdd">＋ 加入選單</button>
+          <button class="btn" type="button" id="teamDel">從選單刪除</button>
+        </div>
       </div>
     </div>
     <div class="steppers" id="steppers"></div>
@@ -121,8 +127,13 @@
 
 <script>
 const FIELDS=[["g","場數"],["hr","全壘打"],["b3","三壘安打"],["b2","二壘安打"],["b1","一壘安打"],["go","滾地球出局"],["fo","高飛球出局"],["sf","高飛犧牲打"],["bb","保送上壘"],["err","失誤上壘"],["so","三振出局"]];
-let teamName="儷景園藝";
+let teamName="";
 const KEY="batting-records-v2";
+const TEAMS_KEY="batting-teams-v1";
+function loadTeams(){try{const list=JSON.parse(localStorage.getItem(TEAMS_KEY)||"[]");if(!Array.isArray(list))return[];return list.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim())}catch(e){return[]}}
+let teams=loadTeams();
+function saveTeams(){try{localStorage.setItem(TEAMS_KEY,JSON.stringify(teams))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 let cur={};
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}}
 let records=load();
@@ -158,13 +169,45 @@ function sortRecs(){records.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.
 $("add").onclick=()=>{
   const r={id:Date.now(),date:$("date").value,team:teamName,...cur};
   if(!r.date){say("請先選日期");return}
+  if(!r.team){say("請先選擇或輸入球隊");return}
   if(calc(r).pa<=0){say("請至少填一項成績");return}
   records.push(r);sortRecs();save();resetVals();render();say("已新增",true);
 };
 $("reset").onclick=resetVals;
 function showTeam(){$("teamShow").value=teamName}
+function renderTeams(){
+  const sel=$("team");
+  const curVal=sel.value;
+  if(!teams.length){sel.innerHTML='<option value="">（選單是空的，請先加入隊名）</option>'}
+  else{sel.innerHTML='<option value="">從選單選擇球隊</option>'+teams.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("")}
+  sel.value=teams.indexOf(curVal)>=0?curVal:"";
+}
 $("team").addEventListener("change",()=>{teamName=$("team").value;$("teamCustom").value="";showTeam()});
 $("teamCustom").addEventListener("input",()=>{const v=$("teamCustom").value.trim();teamName=v||$("team").value;showTeam()});
+$("teamAdd").onclick=()=>{
+  const name=($("teamCustom").value.trim()||teamName).trim();
+  if(!name){say("請先輸入要加入的隊名");return}
+  if(teams.indexOf(name)<0){teams.push(name);saveTeams()}
+  renderTeams();
+  $("team").value=name;
+  teamName=name;
+  $("teamCustom").value="";
+  showTeam();
+  say("已加入選單",true);
+};
+$("teamDel").onclick=()=>{
+  const name=$("team").value;
+  if(!name){say("請先在選單選一個要刪除的隊名");return}
+  teams=teams.filter(t=>t!==name);
+  saveTeams();
+  renderTeams();
+  $("team").value="";
+  teamName=$("teamCustom").value.trim();
+  showTeam();
+  say("已從選單刪除（舊記錄不受影響）",true);
+};
+renderTeams();
+showTeam();
 $("rows").addEventListener("click",e=>{
   const b=e.target.closest(".del");if(!b)return;
   if(b.dataset.armed){records=records.filter(r=>r.id!=b.dataset.id);save();render()}

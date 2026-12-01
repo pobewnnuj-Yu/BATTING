@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="打擊記錄">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>打擊成績記錄</title>
+<style>
+  :root{--bg:#f4f6f8;--card:#fff;--ink:#1d2733;--sub:#667585;--line:#dfe5ea;--main:#1f6feb;--danger:#d64545}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.5}
+  .wrap{max-width:960px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(60px + env(safe-area-inset-bottom))}
+  h1{font-size:22px;margin:4px 0 14px}
+  h2{font-size:17px;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label.f{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+  input[type=date],select{width:100%;height:46px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
+  select{background-image:linear-gradient(45deg,transparent 50%,#667585 50%),linear-gradient(135deg,#667585 50%,transparent 50%);background-position:calc(100% - 18px) 20px,calc(100% - 13px) 20px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+  .steppers{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
+  .st{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+  .st .n{font-size:15px}
+  .ctl{display:flex;align-items:center;gap:6px}
+  .ctl button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer;color:var(--ink);touch-action:manipulation}
+  .ctl button:active{background:var(--bg)}
+  .ctl input{width:54px;text-align:center;font-size:18px;padding:6px 0;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-family:inherit}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  .btn{padding:11px 20px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:16px;cursor:pointer;color:var(--ink);font-family:inherit}
+  .btn.primary{background:var(--main);border-color:var(--main);color:#fff}
+  .btn.danger{color:var(--danger)}
+  .msg{font-size:14px;color:var(--danger)}
+  .msg.ok{color:#1a7f37}
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;min-width:860px;font-size:14px}
+  th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+  th{color:var(--sub);font-weight:600;font-size:13px}
+  tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:none;background:#fafbfc}
+  .del{border:none;background:none;color:var(--danger);cursor:pointer;font-size:14px;font-family:inherit}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:26px}
+  .stat span{font-size:13px;color:var(--sub)}
+  .note{font-size:12.5px;color:var(--sub);margin-top:12px}
+  .empty{color:var(--sub);font-size:14px;padding:6px 0}
+  textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px;font-family:ui-monospace,monospace;margin-top:10px}
+  @media(max-width:520px){.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⚾ 打擊成績記錄</h1>
+
+  <div class="card">
+    <h2>新增一筆成績</h2>
+    <div class="row2">
+      <div><label class="f" for="date">日期</label><input type="date" id="date"></div>
+      <div><label class="f" for="team">代表球隊</label>
+        <select id="team">
+          <option>麥森創新</option><option>破風</option><option>Turbo</option><option>廖崧廷</option>
+          <option>力成</option><option>高科電子</option><option>支援</option>
+        </select></div>
+    </div>
+    <div class="steppers" id="steppers"></div>
+    <div class="actions">
+      <button class="btn primary" id="add">新增記錄</button>
+      <button class="btn" id="reset">歸零</button>
+      <span class="msg" id="msg"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Total 總成績</h2>
+    <div class="stats" id="total"></div>
+    <div class="note">
+      打數 AB＝安打 H＋滾地出局＋飛球出局＋三振＋失誤（不含高飛犧牲打）；打席 PA＝AB＋保送 BB＋高飛犧牲打 SF。<br>
+      打擊率＝H÷AB；上壘率＝(H＋BB)÷(AB＋BB＋SF)；長打率＝壘打數 TB÷AB；OPS＝上壘率＋長打率。<br>
+      壘打數 TB＝一安×1＋二安×2＋三安×3＋全壘打×4。失誤算打數但不算上壘；沒有觸身球欄位，視為 0。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>成績記錄</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>日期</th><th>球隊</th><th>場次</th><th>打席</th><th>打數</th><th>滾出</th><th>飛出</th><th>三振</th><th>失誤</th><th>保送</th><th>犧飛</th>
+          <th>一安</th><th>二安</th><th>三安</th><th>全壘打</th><th>安打</th><th>打擊率</th><th></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+        <tfoot id="foot"></tfoot>
+      </table>
+    </div>
+    <div class="empty" id="empty">還沒有記錄，先在上面新增一筆吧。</div>
+  </div>
+
+  <div class="card">
+    <h2>備份與還原</h2>
+    <div class="actions" style="margin-top:0">
+      <button class="btn" id="exp">匯出備份</button>
+      <button class="btn" id="imp">匯入備份</button>
+      <button class="btn danger" id="clear">清空全部</button>
+    </div>
+    <textarea id="box" placeholder="按「匯出備份」會把全部記錄放在這裡，複製起來存好；要還原時貼在這裡再按「匯入備份」。"></textarea>
+    <div class="note">資料存在這支手機的 App 裡，關掉不會消失。換手機或刪除 App 前請先匯出備份。</div>
+  </div>
+</div>
+
+<script>
+const FIELDS=[["g","場次"],["go","滾地出局"],["fo","飛球出局"],["so","三振"],["err","失誤"],["bb","保送"],["sf","高飛犧牲打"],["b1","一壘安打"],["b2","二壘安打"],["b3","三壘安打"],["hr","全壘打"]];
+const KEY="batting-records-v2";
+let cur={};
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}}
+let records=load();
+const $=id=>document.getElementById(id);
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+$("date").value=today();
+function say(t,ok){$("msg").textContent=t;$("msg").className="msg"+(ok?" ok":"")}
+
+FIELDS.forEach(([k,n])=>{
+  cur[k]=0;
+  const d=document.createElement("div");d.className="st";
+  d.innerHTML=`<span class="n">${n}</span><div class="ctl"><button type="button" data-k="${k}" data-d="-1">−</button><input type="number" inputmode="numeric" min="0" id="in_${k}" value="0"><button type="button" data-k="${k}" data-d="1">+</button></div>`;
+  $("steppers").appendChild(d);
+});
+$("steppers").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;setVal(b.dataset.k,cur[b.dataset.k]+Number(b.dataset.d))});
+FIELDS.forEach(([k])=>$("in_"+k).addEventListener("input",e=>setVal(k,parseInt(e.target.value)||0,true)));
+function setVal(k,v,fromInput){cur[k]=Math.max(0,v);if(!fromInput)$("in_"+k).value=cur[k];say("")}
+function resetVals(){FIELDS.forEach(([k])=>setVal(k,0))}
+
+function calc(r){
+  const g=k=>r[k]||0;
+  const h=g("b1")+g("b2")+g("b3")+g("hr");
+  const ab=h+g("go")+g("fo")+g("so")+g("err");
+  const pa=ab+g("bb")+g("sf");
+  const tb=g("b1")+2*g("b2")+3*g("b3")+4*g("hr");
+  const avg=ab>0?h/ab:null, obp=pa>0?(h+g("bb"))/pa:null, slg=ab>0?tb/ab:null;
+  return {h,ab,pa,tb,avg,obp,slg,ops:(obp!==null&&slg!==null)?obp+slg:null};
+}
+const f3=x=>x===null?"-":(x>=1?x.toFixed(3):x.toFixed(3).replace(/^0/,""));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(records))}catch(e){say("儲存失敗，請先匯出備份")}}
+function sortRecs(){records.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id)}
+
+$("add").onclick=()=>{
+  const r={id:Date.now(),date:$("date").value,team:$("team").value,...cur};
+  if(!r.date){say("請先選日期");return}
+  if(calc(r).pa<=0){say("請至少填一項成績");return}
+  records.push(r);sortRecs();save();resetVals();render();say("已新增",true);
+};
+$("reset").onclick=resetVals;
+$("rows").addEventListener("click",e=>{
+  const b=e.target.closest(".del");if(!b)return;
+  if(b.dataset.armed){records=records.filter(r=>r.id!=b.dataset.id);save();render()}
+  else{b.dataset.armed="1";b.textContent="確定刪除？"}
+});
+$("clear").onclick=()=>{
+  if(!records.length)return;
+  if($("clear").dataset.armed){records=[];save();render();$("clear").dataset.armed="";$("clear").textContent="清空全部"}
+  else{$("clear").dataset.armed="1";$("clear").textContent="再按一次確定清空";setTimeout(()=>{$("clear").dataset.armed="";$("clear").textContent="清空全部"},4000)}
+};
+$("exp").onclick=()=>{$("box").value=JSON.stringify(records);$("box").select();try{document.execCommand("copy");say("已複製到剪貼簿，請貼到備忘錄存好",true)}catch(e){say("請長按文字框全選後複製",true)}};
+$("imp").onclick=()=>{
+  try{
+    const arr=JSON.parse($("box").value);
+    if(!Array.isArray(arr))throw 0;
+    const ids=new Set(records.map(r=>r.id));
+    arr.forEach(r=>{if(r&&r.date&&!ids.has(r.id))records.push(r)});
+    sortRecs();save();render();say("匯入完成",true);
+  }catch(e){say("格式不對，請貼上匯出的備份內容")}
+};
+
+function render(){
+  $("empty").style.display=records.length?"none":"block";
+  $("rows").innerHTML=records.map(r=>{const c=calc(r);return `<tr><td>${r.date}</td><td>${r.team}</td><td>${r.g||0}</td><td>${c.pa}</td><td>${c.ab}</td><td>${r.go||0}</td><td>${r.fo||0}</td><td>${r.so||0}</td><td>${r.err||0}</td><td>${r.bb||0}</td><td>${r.sf||0}</td><td>${r.b1||0}</td><td>${r.b2||0}</td><td>${r.b3||0}</td><td>${r.hr||0}</td><td>${c.h}</td><td>${f3(c.avg)}</td><td><button class="del" data-id="${r.id}">刪除</button></td></tr>`}).join("");
+  const t={};FIELDS.forEach(([k])=>t[k]=0);
+  records.forEach(r=>{for(const k in t)t[k]+=(r[k]||0)});
+  const c=calc(t);
+  $("foot").innerHTML=records.length?`<tr><td>Total</td><td></td><td>${t.g}</td><td>${c.pa}</td><td>${c.ab}</td><td>${t.go}</td><td>${t.fo}</td><td>${t.so}</td><td>${t.err}</td><td>${t.bb}</td><td>${t.sf}</td><td>${t.b1}</td><td>${t.b2}</td><td>${t.b3}</td><td>${t.hr}</td><td>${c.h}</td><td>${f3(c.avg)}</td><td></td></tr>`:"";
+  const S=[["打擊率 AVG",f3(c.avg)],["上壘率 OBP",f3(c.obp)],["長打率 SLG",f3(c.slg)],["OPS",f3(c.ops)],["打席",c.pa],["打數",c.ab],["安打",c.h],["壘打數",c.tb]];
+  $("total").innerHTML=S.map(([n,v])=>`<div class="stat"><b>${v}</b><span>${n}</span></div>`).join("");
+}
+render();
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist()}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>

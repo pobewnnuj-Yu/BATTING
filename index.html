@@ -19,8 +19,13 @@
   h1{font-size:22px;margin:4px 0 14px}
   h2{font-size:17px;margin:0 0 12px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
-  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
   label.f{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+  input[type=date]{text-align:center;text-align-last:center}
+  input[type=date]{display:flex;align-items:center;justify-content:center;min-width:0}
+  input[type=date]::-webkit-date-and-time-value{text-align:center;margin:0 auto;min-width:0}
+  input[type=date]::-webkit-datetime-edit{text-align:center;flex:none;padding:0}
+  input[type=date]::-webkit-datetime-edit-fields-wrapper{text-align:center}
   input[type=date],select{width:100%;height:46px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
   select{background-image:linear-gradient(45deg,transparent 50%,#667585 50%),linear-gradient(135deg,#667585 50%,transparent 50%);background-position:calc(100% - 18px) 20px,calc(100% - 13px) 20px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
   .steppers{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
@@ -61,11 +66,14 @@
     <h2>新增一筆成績</h2>
     <div class="row2">
       <div><label class="f" for="date">日期</label><input type="date" id="date"></div>
-      <div><label class="f" for="team">代表球隊</label>
-        <select id="team">
-          <option>麥森創新</option><option>破風</option><option>Turbo</option><option>廖崧廷</option>
-          <option>力成</option><option>高科電子</option><option>支援</option>
-        </select></div>
+      <div><label class="f" for="teamShow">代表球隊</label>
+        <input type="text" id="teamShow" readonly value="儷景園藝" style="width:100%;height:46px;padding:0 10px;border:1px solid var(--main);border-radius:10px;font-size:16px;font-weight:700;text-align:center;background:#eef4ff;color:var(--ink);font-family:inherit">
+        <select id="team" aria-label="從清單選擇球隊" style="margin-top:8px">
+          <option>儷景園藝</option><option>麥森創新</option><option>破風</option><option>Turbo</option><option>廖崧廷</option>
+          <option>力成</option><option>高科電子</option>
+        </select>
+        <input type="text" id="teamCustom" placeholder="或直接輸入隊名（支援等）" style="margin-top:8px;width:100%;height:46px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink);font-family:inherit">
+      </div>
     </div>
     <div class="steppers" id="steppers"></div>
     <div class="actions">
@@ -79,9 +87,9 @@
     <h2>Total 總成績</h2>
     <div class="stats" id="total"></div>
     <div class="note">
-      打數 AB＝安打 H＋滾地出局＋飛球出局＋三振＋失誤（不含高飛犧牲打）；打席 PA＝AB＋保送 BB＋高飛犧牲打 SF。<br>
+      打數 AB＝安打 H＋滾地球出局＋高飛球出局＋三振出局＋失誤上壘（不含高飛犧牲打）；打席 PA＝AB＋保送上壘 BB＋高飛犧牲打 SF。<br>
       打擊率＝H÷AB；上壘率＝(H＋BB)÷(AB＋BB＋SF)；長打率＝壘打數 TB÷AB；OPS＝上壘率＋長打率。<br>
-      壘打數 TB＝一安×1＋二安×2＋三安×3＋全壘打×4。失誤算打數但不算上壘；沒有觸身球欄位，視為 0。
+      壘打數 TB＝一安×1＋二安×2＋三安×3＋全壘打×4。失誤上壘算打數，但不計入上壘率；沒有觸身球欄位，視為 0。
     </div>
   </div>
 
@@ -90,8 +98,7 @@
     <div class="tablewrap">
       <table>
         <thead><tr>
-          <th>日期</th><th>球隊</th><th>場次</th><th>打席</th><th>打數</th><th>滾出</th><th>飛出</th><th>三振</th><th>失誤</th><th>保送</th><th>犧飛</th>
-          <th>一安</th><th>二安</th><th>三安</th><th>全壘打</th><th>安打</th><th>打擊率</th><th></th>
+          <th>日期</th><th>球隊</th><th>場數</th><th>打擊率</th><th>打席</th><th>打數</th><th>全壘打</th><th>三安</th><th>二安</th><th>一安</th><th>滾出</th><th>飛出</th><th>犧飛</th><th>保送</th><th>失誤</th><th>三振</th><th>安打</th><th></th>
         </tr></thead>
         <tbody id="rows"></tbody>
         <tfoot id="foot"></tfoot>
@@ -113,7 +120,8 @@
 </div>
 
 <script>
-const FIELDS=[["g","場次"],["go","滾地出局"],["fo","飛球出局"],["so","三振"],["err","失誤"],["bb","保送"],["sf","高飛犧牲打"],["b1","一壘安打"],["b2","二壘安打"],["b3","三壘安打"],["hr","全壘打"]];
+const FIELDS=[["g","場數"],["hr","全壘打"],["b3","三壘安打"],["b2","二壘安打"],["b1","一壘安打"],["go","滾地球出局"],["fo","高飛球出局"],["sf","高飛犧牲打"],["bb","保送上壘"],["err","失誤上壘"],["so","三振出局"]];
+let teamName="儷景園藝";
 const KEY="batting-records-v2";
 let cur={};
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}}
@@ -148,12 +156,15 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(records))}catch(e){s
 function sortRecs(){records.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id)}
 
 $("add").onclick=()=>{
-  const r={id:Date.now(),date:$("date").value,team:$("team").value,...cur};
+  const r={id:Date.now(),date:$("date").value,team:teamName,...cur};
   if(!r.date){say("請先選日期");return}
   if(calc(r).pa<=0){say("請至少填一項成績");return}
   records.push(r);sortRecs();save();resetVals();render();say("已新增",true);
 };
 $("reset").onclick=resetVals;
+function showTeam(){$("teamShow").value=teamName}
+$("team").addEventListener("change",()=>{teamName=$("team").value;$("teamCustom").value="";showTeam()});
+$("teamCustom").addEventListener("input",()=>{const v=$("teamCustom").value.trim();teamName=v||$("team").value;showTeam()});
 $("rows").addEventListener("click",e=>{
   const b=e.target.closest(".del");if(!b)return;
   if(b.dataset.armed){records=records.filter(r=>r.id!=b.dataset.id);save();render()}
@@ -177,11 +188,11 @@ $("imp").onclick=()=>{
 
 function render(){
   $("empty").style.display=records.length?"none":"block";
-  $("rows").innerHTML=records.map(r=>{const c=calc(r);return `<tr><td>${r.date}</td><td>${r.team}</td><td>${r.g||0}</td><td>${c.pa}</td><td>${c.ab}</td><td>${r.go||0}</td><td>${r.fo||0}</td><td>${r.so||0}</td><td>${r.err||0}</td><td>${r.bb||0}</td><td>${r.sf||0}</td><td>${r.b1||0}</td><td>${r.b2||0}</td><td>${r.b3||0}</td><td>${r.hr||0}</td><td>${c.h}</td><td>${f3(c.avg)}</td><td><button class="del" data-id="${r.id}">刪除</button></td></tr>`}).join("");
+  $("rows").innerHTML=records.map(r=>{const c=calc(r);return `<tr><td>${r.date}</td><td>${r.team}</td><td>${r.g||0}</td><td>${f3(c.avg)}</td><td>${c.pa}</td><td>${c.ab}</td><td>${r.hr||0}</td><td>${r.b3||0}</td><td>${r.b2||0}</td><td>${r.b1||0}</td><td>${r.go||0}</td><td>${r.fo||0}</td><td>${r.sf||0}</td><td>${r.bb||0}</td><td>${r.err||0}</td><td>${r.so||0}</td><td>${c.h}</td><td><button class="del" data-id="${r.id}">刪除</button></td></tr>`}).join("");
   const t={};FIELDS.forEach(([k])=>t[k]=0);
   records.forEach(r=>{for(const k in t)t[k]+=(r[k]||0)});
   const c=calc(t);
-  $("foot").innerHTML=records.length?`<tr><td>Total</td><td></td><td>${t.g}</td><td>${c.pa}</td><td>${c.ab}</td><td>${t.go}</td><td>${t.fo}</td><td>${t.so}</td><td>${t.err}</td><td>${t.bb}</td><td>${t.sf}</td><td>${t.b1}</td><td>${t.b2}</td><td>${t.b3}</td><td>${t.hr}</td><td>${c.h}</td><td>${f3(c.avg)}</td><td></td></tr>`:"";
+  $("foot").innerHTML=records.length?`<tr><td>Total</td><td></td><td>${t.g}</td><td>${f3(c.avg)}</td><td>${c.pa}</td><td>${c.ab}</td><td>${t.hr}</td><td>${t.b3}</td><td>${t.b2}</td><td>${t.b1}</td><td>${t.go}</td><td>${t.fo}</td><td>${t.sf}</td><td>${t.bb}</td><td>${t.err}</td><td>${t.so}</td><td>${c.h}</td><td></td></tr>`:"";
   const S=[["打擊率 AVG",f3(c.avg)],["上壘率 OBP",f3(c.obp)],["長打率 SLG",f3(c.slg)],["OPS",f3(c.ops)],["打席",c.pa],["打數",c.ab],["安打",c.h],["壘打數",c.tb]];
   $("total").innerHTML=S.map(([n,v])=>`<div class="stat"><b>${v}</b><span>${n}</span></div>`).join("");
 }
